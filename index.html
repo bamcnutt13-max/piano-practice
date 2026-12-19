@@ -381,6 +381,20 @@ function detect(buf,sr){
  const a=c[bestL-1],b=c[bestL],d=c[bestL+1],sh=(a-d)/(2*(a-2*b+d))||0;
  return{rms,f:sr/(bestL+sh)};
 }
+// Decides when a heard note counts. A repeated note (A A A) only counts again after a new key strike,
+// seen as a quick jump in loudness, so one ringing note never counts twice and each re-strike does.
+function micInit(){return{hist:[],run:0,lastPc:-1,lastAt:-1e9,onsetAt:-1e9,quiet:0}}
+function micStep(m,rms,p,now,target){
+ const h=m.hist;h.push(rms);if(h.length>12)h.shift();
+ const back=h.length>4?Math.min(h[h.length-4],h[h.length-5]):0;
+ if(rms>.005&&rms>back*1.35&&rms-back>.002)m.onsetAt=now;
+ if(rms<.004){if(++m.quiet>4)m.lastPc=-1}else m.quiet=0;
+ if(target<0||p!==target){m.run=0;return false}
+ m.run++;
+ const fresh=p!==m.lastPc||m.onsetAt>m.lastAt+100;
+ if(m.run>=2&&fresh&&now-m.lastAt>140){m.lastPc=p;m.lastAt=now;m.run=0;return true}
+ return false;
+}
 async function startMic(){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('none');
@@ -391,7 +405,7 @@ async function startMic(){
   ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
   const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=2048;src.connect(an);
   const buf=new Float32Array(an.fftSize);
-  mic={stream,an,buf,hist:[],armed:true,run:0,last:-1,raf:0};
+  mic=Object.assign({stream,an,buf,raf:0},micInit());
   $('mic').classList.add('on');$('mic').textContent='Mic on: play your piano';$('heard').hidden=false;
   $('sound').checked=false;
   const loop=()=>{
@@ -399,18 +413,11 @@ async function startMic(){
    an.getFloatTimeDomainData(buf);
    const {rms,f}=detect(buf,ac.sampleRate);
    $('lvl').style.width=Math.min(100,Math.sqrt(rms)*400)+'%';
-   const h=mic.hist;h.push(rms);if(h.length>10)h.shift();
-   const floor=Math.min(...h.slice(0,-2));
-   if(rms>.006&&rms>floor*1.6)mic.armed=true; // new key strike
    let p=-1;
    if(f){const m=Math.round(12*Math.log2(f/440)+69);p=((m%12)+12)%12;$('heardNote').textContent=NAMES[p]}
    else $('heardNote').textContent='…';
    const cur=SONG[S.line].notes[S.idx];
-   if(cur&&!demoing&&p>=0){
-    if(p===pc(cur.k)){mic.run++;if(mic.run>=3&&(mic.armed||mic.last!==p)){mic.armed=false;mic.last=p;mic.run=0;press(cur.k,true)}}
-    else mic.run=0;
-   }
-   if(!f)mic.last=-1;
+   if(micStep(mic,rms,p,performance.now(),cur&&!demoing?pc(cur.k):-1))press(cur.k,true);
    mic.raf=requestAnimationFrame(loop);
   };
   loop();
