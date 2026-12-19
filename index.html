@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piano song practice</title>
-<meta name="claude:search" content="An interactive piano practice app with a song catalog: Take Me Out to the Ball Game, Ode to Joy, Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, In the Bleak Midwinter and Silent Night. Tap the glowing key on a colourful on-screen keyboard, or play a real piano with the microphone listening, to move note by note through each lyric line, with sound, a progress bar, accuracy score and a Show me demo. Like a light-up keyboard lesson or a note-by-note piano tutor.">
+<meta name="claude:search" content="An interactive piano practice app with a song catalog: Take Me Out to the Ball Game, Ode to Joy, Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, In the Bleak Midwinter, Silent Night and Für Elise. Tap the glowing key on a colourful on-screen keyboard, or play a real piano with the microphone listening, to move note by note through each lyric line, with sound, a progress bar, accuracy score and a Show me demo. Like a light-up keyboard lesson or a note-by-note piano tutor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -189,7 +189,14 @@ const SONGS=[
 ['Round yon virgin mother and child','A* A C\' B A G A G E*','Round|yon|Vir-|~|gin|moth-|er|and|child.','F, F, C, C'],
 ['Holy infant so tender and mild','A* A C\' B A G A G E*','Ho-|ly|in-|fant|so|ten-|der|and|mild,','F, F, C, C'],
 ['Sleep in heavenly peace','D\'* D\' F\' D\' B C\'* E\'*','Sleep|in|heav-|en-|ly|peace,|~','G7, G7, C, C'],
-['Sleep in heavenly peace','C\' G E G F D C*','Sleep|in|heav-|en-|ly|peace.|~','C, G7, C']])}
+['Sleep in heavenly peace','C\' G E G F D C*','Sleep|in|heav-|en-|ly|peace.|~','C, G7, C']])},
+{id:'fur-elise',title:'Für Elise',info:'Beethoven, the famous opening section, right hand only. A minor, 3 eighth notes per measure. Start on high E with your middle finger. D# is the black key just to its left.',cheer:'Bravo, maestro! Song complete.',lines:mk([
+['The famous opening','E\' D\'# E\' D\'# E\' B D\' C\' A*','||||||||','Am'],
+['Climb up','C E A B*','|||','Am, E'],
+['Turn back','E G# B C\'*','|||','E, Am'],
+['The opening again','E E\' D\'# E\' D\'# E\' B D\' C\' A*','|||||||||','Am'],
+['Climb up','C E A B*','|||','Am, E'],
+['Come home','E C\' B A*','|||','E, Am']])}
 ];
 const KEY='piano-practice-v2';
 let ALL={cur:SONGS[0].id,per:{}};
