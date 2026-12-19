@@ -12,7 +12,16 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-header{background:var(--field);color:#fff;padding:18px 16px 14px}
+header{background:var(--field);color:#fff;padding:18px 16px 14px;transition:background .4s}
+body.holiday header{background:#a3192a;background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.06) 22px 30px)}
+body.holiday .done-card{background:#a3192a}
+.fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.flake{position:absolute;top:-24px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.25);animation:fall linear infinite;opacity:.9}
+:root:not([data-theme=dark]) body:not(.night) .flake{color:#bcd7ee}
+@media(prefers-color-scheme:dark){.flake{color:#fff}}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(360deg)}}
+.pop{position:absolute;font-size:22px;animation:pop 1.6s ease-out forwards}
+@keyframes pop{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(var(--r));opacity:0}}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
 header .wrap{padding:0}
 h1{font-size:clamp(26px,6vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800}
@@ -88,6 +97,7 @@ form p{margin:0;font-size:14px;color:var(--soft)}
 </style>
 </head>
 <body>
+<div class="fx" id="snowFx" aria-hidden="true"></div><div class="fx" id="popFx" aria-hidden="true"></div>
 <header><div class="wrap">
 <h1 id="songTitle">Take Me Out to the Ball Game</h1>
 <p id="songInfo">C major, 3 beats per measure. Right thumb on middle C. Tap the glowing key.</p>
@@ -114,6 +124,7 @@ form p{margin:0;font-size:14px;color:var(--soft)}
 <button id="restart">Restart line</button>
 <label><input type="checkbox" id="guide" checked> Light up next key</label>
 <label><input type="checkbox" id="sound" checked> Sound</label>
+<label><input type="checkbox" id="snow" checked> Holiday snow</label>
 </div>
 <div class="lh" id="lh"></div>
 <h3>Jump to a line</h3>
@@ -154,7 +165,7 @@ const SONGS=[
 ['God of glory, Lord of love','C C D E E* D D*','God|of|glo-|ry,|Lord|of|love;','C, G'],
 ['Hearts unfold like flowers before thee','E E F G G F E D','Hearts|un-|fold|like|flow\'rs|be-|fore|thee,','C, G'],
 ['Opening to the sun above','C C D E D* C C*','O-|p\'ning|to|the|sun|a-|bove.','C, G7, C']])},
-{id:'jingle-bells',title:'Jingle Bells',info:'Chorus. C major, 4 beats per measure. Right thumb on middle C.',cheer:'Ho ho ho! Song complete.',lines:mk([
+{id:'jingle-bells',holiday:1,title:'Jingle Bells',info:'Chorus. C major, 4 beats per measure. Right thumb on middle C.',cheer:'Ho ho ho! Song complete.',lines:mk([
 ['Jingle bells, jingle bells','E E E* E E E*','Jin-|gle|bells,|jin-|gle|bells,','C, C'],
 ['Jingle all the way','E G C D E*','Jin-|gle|all|the|way','C, C'],
 ['Oh what fun it is to ride in a','F F F F F E E E E','Oh|what|fun|it|is|to|ride|in|a','F, C'],
@@ -163,17 +174,17 @@ const SONGS=[
 ['Jingle all the way','E G C D E*','Jin-|gle|all|the|way','C, C'],
 ['Oh what fun it is to ride in a','F F F F F E E E E','Oh|what|fun|it|is|to|ride|in|a','F, C'],
 ['one-horse open sleigh!','G G F D C*','one-|horse|o-|pen|sleigh!','G7, C']])},
-{id:'we-wish',title:'We Wish You a Merry Christmas',info:'G major, 3 beats per measure. Right thumb on D, just above middle C.',cheer:'Merry Christmas! Song complete.',lines:mk([
+{id:'we-wish',holiday:1,title:'We Wish You a Merry Christmas',info:'G major, 3 beats per measure. Right thumb on D, just above middle C.',cheer:'Merry Christmas! Song complete.',lines:mk([
 ['We wish you a merry Christmas','D G G A G F# E E','We|wish|you|a|mer-|ry|Christ-|mas,','G, C'],
 ['We wish you a merry Christmas','E A A B A G F# D','we|wish|you|a|mer-|ry|Christ-|mas,','A7, D'],
 ['We wish you a merry Christmas','D B B C\' B A G E','we|wish|you|a|mer-|ry|Christ-|mas','B7, Em'],
 ['and a happy new year!','D D E A F# G*','and|a|hap-|py|new|year!','C, D7, G']])},
-{id:'deck-the-halls',title:'Deck the Halls',info:'F major, 4 beats per measure. Start on high C with your pinky.',cheer:'Fa la la! Song complete.',lines:mk([
+{id:'deck-the-halls',holiday:1,title:'Deck the Halls',info:'F major, 4 beats per measure. Start on high C with your pinky.',cheer:'Fa la la! Song complete.',lines:mk([
 ['Deck the halls with boughs of holly','C\'* A# A G F G A F','Deck|the|halls|with|boughs|of|hol-|ly,','F, C7, F'],
 ['Fa la la la la, la la la la','G A A# G A* G F E F*','Fa|la|la|la|la,|la|la|la|la','C7, F, C7, F'],
 ['\'Tis the season to be jolly','C\'* A# A G F G A F','\'Tis|the|sea-|son|to|be|jol-|ly,','F, C7, F'],
 ['Fa la la la la, la la la la','G A A# G A* G F E F*','Fa|la|la|la|la,|la|la|la|la','C7, F, C7, F']])},
-{id:'bleak-midwinter',title:'In the Bleak Midwinter',info:'Holst\'s tune Cranham with Christina Rossetti\'s words, first verse. F major, 4 beats per measure. Starts on A. A ~ means keep singing the same word.',cheer:'Beautiful! Song complete.',lines:mk([
+{id:'bleak-midwinter',holiday:1,title:'In the Bleak Midwinter',info:'Holst\'s tune Cranham with Christina Rossetti\'s words, first verse. F major, 4 beats per measure. Starts on A. A ~ means keep singing the same word.',cheer:'Beautiful! Song complete.',lines:mk([
 ['In the bleak midwinter','A A# C\' A G* F*','In|the|bleak|mid-|win-|ter,','F, C, F'],
 ['frosty wind made moan','G A G D G*','frost-|y|wind|made|moan;','Gm, C'],
 ['earth stood hard as iron','A A# C\' A G F*','Earth|stood|hard|as|i-|ron,','F, C, F'],
@@ -182,7 +193,7 @@ const SONGS=[
 ['snow on snow','C\' A G F E*','snow|~|on|~|snow,','F, C'],
 ['In the bleak midwinter','A A# C\' A G* F*','In|the|bleak|mid-|win-|ter,','F, C, F'],
 ['long ago','G A G F F*','long|~|a-|~|go.','C, F']])},
-{id:'silent-night',title:'Silent Night',info:'Gruber\'s Stille Nacht, first verse. C major, 6/8 time, felt as two slow beats per measure. Right thumb on middle C. The keyboard grows to high E and F for this song. A ~ means keep singing the same word.',cheer:'All is calm! Song complete.',lines:mk([
+{id:'silent-night',holiday:1,title:'Silent Night',info:'Gruber\'s Stille Nacht, first verse. C major, 6/8 time, felt as two slow beats per measure. Right thumb on middle C. The keyboard grows to high E and F for this song. A ~ means keep singing the same word.',cheer:'All is calm! Song complete.',lines:mk([
 ['Silent night','G A G E*','Si-|lent|night,|~','C, C'],
 ['holy night','G A G E*','ho-|ly|night,|~','C, C'],
 ['All is calm, all is bright','D\'* D\' B* C\'* C\' G*','All|is|calm,|all|is|bright','G7, G7, C, C'],
@@ -274,6 +285,7 @@ let demoing=false,timers=[];
 
 function render(){
  const L=SONG[S.line],cur=L.notes[S.idx];
+ festive();
  $('songTitle').textContent=CUR.title;$('songInfo').textContent=CUR.info+' Tap the glowing key.';$('sLineTotal').textContent=SONG.length;$('cheer').textContent=CUR.cheer;
  $('catalog').innerHTML=SONGS.map(x=>{const p=ALL.per[x.id],tot=x.lines.reduce((a,l)=>a+l.notes.length,0),dn=p?x.lines.slice(0,p.line).reduce((a,l)=>a+l.notes.length,0)+p.idx:0,pct=p&&p.done.length===x.lines.length?100:Math.round(dn/tot*100);
   return `<button data-s="${x.id}" class="song${x.id===CUR.id?' cur':''}"><b>${esc(x.title)}</b><small>${x.lines.length} lines, ${tot} notes</small><span class="sbar"><i style="width:${pct}%"></i></span></button>`}).join('');
@@ -308,6 +320,7 @@ function press(k,fromMic){
   if(S.idx>=L.notes.length){
    if(!S.done.includes(S.line))S.done.push(S.line);
    render();
+   {const r=$('chips').getBoundingClientRect();burst(14,r.left+r.width/2,r.top+r.height/2)}
    setTimeout(()=>{
     if(S.line<SONG.length-1){S.line++;S.idx=0;render()}
     else finish();
@@ -318,8 +331,25 @@ function press(k,fromMic){
  render();
 }
 
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let snowFor=null;
+function festive(){
+ const on=!!CUR.holiday;document.body.classList.toggle('holiday',on);
+ const want=on&&$('snow').checked&&!calm?'y':'n';if(want===snowFor)return;snowFor=want;
+ $('snowFx').innerHTML=want==='y'?Array.from({length:28},(_,i)=>`<span class="flake" style="left:${Math.random()*100}%;font-size:${10+Math.random()*14}px;--dx:${Math.random()*80-40}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*16}s">❄</span>`).join(''):'';
+}
+function burst(n,x,y){
+ if(calm)return;const fx=$('popFx'),icons=CUR.holiday?['❄','★','🎄','🔔','🎁']:['★','♪','♫','✦'];
+ for(let i=0;i<n;i++){const e=document.createElement('span');e.className='pop';e.textContent=icons[i%icons.length];
+  const a=Math.random()*Math.PI*2,r=80+Math.random()*180;
+  e.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r-60}px;--r:${Math.random()*360}deg;color:${['#ffd23f','#ff7a1a','#3cc4a8','#e8384f','#fff'][i%5]}`;
+  fx.appendChild(e);setTimeout(()=>e.remove(),1700)}
+}
+function jingle(){['C','E','G',"C'"].forEach((k,i)=>setTimeout(()=>tone(k,.3),i*110))}
 function finish(){
  const tries=S.hits+S.misses;
+ burst(40,innerWidth/2,innerHeight/3);setTimeout(()=>burst(30,innerWidth/4,innerHeight/2),300);setTimeout(()=>burst(30,innerWidth*3/4,innerHeight/2),600);
+ if($('sound').checked)jingle();
  $('doneText').textContent=`You played all ${TOTAL} notes with ${tries?Math.round(S.hits/tries*100):100}% accuracy. Try the left hand chords next, or play it again for a better score.`;
  $('doneCard').classList.add('show');
  $('doneCard').scrollIntoView({behavior:'smooth',block:'start'});
@@ -368,6 +398,7 @@ $('lines').onclick=e=>{const b=e.target.closest('button');if(b)goLine(+b.dataset
 $('restart').onclick=()=>goLine(S.line);
 $('demo').onclick=demo;
 $('guide').onchange=render;
+$('snow').onchange=()=>{snowFor=null;festive()};
 $('again').onclick=()=>{S.hits=0;S.misses=0;S.done=[];goLine(0);scrollTo({top:0,behavior:'smooth'})};
 $('reset').onclick=()=>{S.hits=0;S.misses=0;S.done=[];goLine(0)};
 // microphone pitch detection
