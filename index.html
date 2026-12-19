@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piano song practice</title>
-<meta name="claude:search" content="An interactive piano practice app with a song catalog: Take Me Out to the Ball Game, Ode to Joy, Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, In the Bleak Midwinter, Silent Night, We Three Kings and Für Elise. Tap the glowing key on a colourful on-screen keyboard, or play a real piano with the microphone listening, to move note by note through each lyric line, with sound, a progress bar, accuracy score and a Show me demo. Like a light-up keyboard lesson or a note-by-note piano tutor.">
+<meta name="claude:search" content="An interactive piano practice app with a catalog of easy songs and Christmas carols, from Twinkle, Twinkle and Happy Birthday to Silent Night, Jingle Bells and Für Elise. Tap the glowing key on a colourful on-screen keyboard, or play a real piano with the microphone listening, to move note by note through each lyric line, with sound, a progress bar, accuracy score and a Show me demo. Like a light-up keyboard lesson or a note-by-note piano tutor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +88,7 @@ form input{font-family:inherit}
 form textarea{min-height:150px}
 form p{margin:0;font-size:14px;color:var(--soft)}
 #addErr{color:#d43b2f;font-weight:600}
+.grp{grid-column:1/-1;margin:8px 0 0;font-weight:700;font-size:15px;color:var(--soft)}
 .song.cur{box-shadow:inset 0 0 0 2.5px var(--accent)}
 .sbar{width:100%;height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}.sbar i{display:block;height:100%;background:#1e9b58}
 .done-card{background:var(--field);color:#fff;border-radius:16px;padding:18px;margin:6px 0 16px;display:none}
@@ -120,6 +121,7 @@ form p{margin:0;font-size:14px;color:var(--soft)}
 <p class="mid">Middle C is the red key on the far left. Orange black keys are the sharps and flats this song uses. C', D', E' and F' are the higher notes.</p>
 <div class="tools">
 <button class="main" id="mic">Listen with mic</button>
+<button id="listen">Hear the whole song</button>
 <button id="demo">Show me this line</button>
 <button id="restart">Restart line</button>
 <label><input type="checkbox" id="guide" checked> Light up next key</label>
@@ -165,6 +167,34 @@ const SONGS=[
 ['God of glory, Lord of love','C C D E E* D D*','God|of|glo-|ry,|Lord|of|love;','C, G'],
 ['Hearts unfold like flowers before thee','E E F G G F E D','Hearts|un-|fold|like|flow\'rs|be-|fore|thee,','C, G'],
 ['Opening to the sun above','C C D E D* C C*','O-|p\'ning|to|the|sun|a-|bove.','C, G7, C']])},
+{id:'twinkle',title:'Twinkle, Twinkle, Little Star',info:'C major, 4 beats per measure. Right thumb on middle C.',cheer:'You shine! Song complete.',lines:mk([
+['Twinkle, twinkle, little star','C C G G A A G*','Twin-|kle,|twin-|kle,|lit-|tle|star,','C, C, F, C'],
+['how I wonder what you are','F F E E D D C*','how|I|won-|der|what|you|are.','F, C, G7, C'],
+['Up above the world so high','G G F F E E D*','Up|a-|bove|the|world|so|high,','C, F, C, G'],
+['like a diamond in the sky','G G F F E E D*','like|a|dia-|mond|in|the|sky.','C, F, C, G'],
+['Twinkle, twinkle, little star','C C G G A A G*','Twin-|kle,|twin-|kle,|lit-|tle|star,','C, C, F, C'],
+['how I wonder what you are','F F E E D D C*','how|I|won-|der|what|you|are.','F, C, G7, C']])},
+{id:'mary-lamb',title:'Mary Had a Little Lamb',info:'C major, 4 beats per measure. Right thumb on middle C. Uses only C, D, E and G.',cheer:'Baa! Song complete.',lines:mk([
+['Mary had a little lamb','E D C D E E E*','Ma-|ry|had|a|lit-|tle|lamb,','C, C'],
+['little lamb, little lamb','D D D* E G G*','lit-|tle|lamb,|lit-|tle|lamb,','G, C'],
+['Mary had a little lamb','E D C D E E E','Ma-|ry|had|a|lit-|tle|lamb,','C, C'],
+['its fleece was white as snow','E D D E D C*','its|fleece|was|white|as|snow.','G7, C']])},
+{id:'row-boat',title:'Row, Row, Row Your Boat',info:'C major, 2 swaying beats per measure. Right thumb on middle C.',cheer:'Merrily done! Song complete.',lines:mk([
+['Row, row, row your boat','C* C* C D E*','Row,|row,|row|your|boat','C, C'],
+['gently down the stream','E D E F G*','gent-|ly|down|the|stream.','C, C'],
+['Merrily, merrily, merrily, merrily','C\' C\' C\' G G G E E E C C C','Mer-|ri-|ly,|mer-|ri-|ly,|mer-|ri-|ly,|mer-|ri-|ly,','C, C, C, C'],
+['life is but a dream','G F E D C*','life|is|but|a|dream.','G7, C']])},
+{id:'happy-birthday',title:'Happy Birthday',info:'F major, 3 beats per measure. Start on middle C. Bb is the black key. Sing a name where it says (name).',cheer:'Make a wish! Song complete.',lines:mk([
+['Happy birthday to you','C C D C F E*','Hap-|py|birth-|day|to|you,','C7, F'],
+['Happy birthday to you','C C D C G F*','Hap-|py|birth-|day|to|you,','C7, F'],
+['Happy birthday, dear (name)','C C C\' A F E D*','Hap-|py|birth-|day,|dear|(name)|~','F, Bb'],
+['Happy birthday to you!','A# A# A F G F*','Hap-|py|birth-|day|to|you!','F, C7, F']])},
+{id:'saints',title:'When the Saints Go Marching In',info:'C major, 4 beats per measure. Right thumb on middle C.',cheer:'Marching on! Song complete.',lines:mk([
+['Oh when the saints','C E F G*','Oh|when|the|saints','C, C'],
+['go marching in','C E F G*','go|march-|ing|in,','C, C'],
+['Oh when the saints go marching in','C E F G E C E D*','Oh|when|the|saints|go|march-|ing|in,','C, C, G, G'],
+['Oh Lord, I want to be in that number','E E D C* C E G G F*','Oh|Lord,|I|want|to|be|in|that|num-ber','C, C7, F, F'],
+['when the saints go marching in','E F G E C D C*','when|the|saints|go|march-|ing|in.','C, G7, C']])},
 {id:'jingle-bells',holiday:1,title:'Jingle Bells',info:'Chorus. C major, 4 beats per measure. Right thumb on middle C.',cheer:'Ho ho ho! Song complete.',lines:mk([
 ['Jingle bells, jingle bells','E E E* E E E*','Jin-|gle|bells,|jin-|gle|bells,','C, C'],
 ['Jingle all the way','E G C D E*','Jin-|gle|all|the|way','C, C'],
@@ -210,6 +240,47 @@ const SONGS=[
 ['star with royal beauty bright','G G G D G E G*','star|with|roy-|al|beau-|ty|bright,','G, G, C, G'],
 ['westward leading, still proceeding','G G A B C\' B A B','west-|ward|lead-|ing,|still|pro-|ceed-|ing,','G, C, D'],
 ['guide us to thy perfect light','G G G D G E G*','guide|us|to|thy|per-|fect|light.','G, G, C, G']])},
+{id:'joy-world',holiday:1,title:'Joy to the World',info:'Handel, arranged by Lowell Mason, first verse. C major, 2 beats per measure. Start on high C with your pinky and walk down.',cheer:'Joy! Song complete.',lines:mk([
+['Joy to the world, the Lord is come!','C\' B A G* F E D C*','Joy|to|the|world,|the|Lord|is|come!','C, G, C'],
+['Let earth receive her King','G A* A B* B C\'*','Let|earth|re-|ceive|her|King;','G, G, C'],
+['Let every heart prepare him room','C\' C\' B A G G F G C\' C\' B A G G F E*','Let|ev-|~|\'ry|~|heart|~|~|pre-|pare|~|him|~|room,|~|~','C, F, C, F, C'],
+['and heaven and nature sing','E E E E E F G F E','and|heav-|en|and|na-|~|ture|sing,|~','C, C, G'],
+['and heaven and nature sing','D D D D E F E D','and|heav-|en|and|na-|ture|sing,|~','G7, G7, C'],
+['and heaven, and heaven, and nature sing','C C\' A G F E D E D C*','and|heav-|en,|and|heav-|en,|and|na-|ture|sing.','C, F, C, G7, C']])},
+{id:'hark-herald',holiday:1,title:'Hark! The Herald Angels Sing',info:'Mendelssohn, first verse and refrain. F major, 4 beats per measure. Start on middle C. Bb is the black key. A ~ means keep singing the same word.',cheer:'Glory! Song complete.',lines:mk([
+['Hark! the herald angels sing','C F F E F A A G','Hark!|the|her-|ald|an-|gels|sing,|~','F, F, C7, F'],
+['Glory to the newborn King','C\' C\' C\' A# A G A*','Glo-|ry|to|the|new-|born|King;','F, Bb, C, F'],
+['Peace on earth and mercy mild','C F F E F A A G','peace|on|earth|and|mer-|cy|mild,|~','F, F, C7, F'],
+['God and sinners reconciled!','C\' G G E E D C*','God|and|sin-|ners|re-|con-|ciled!','C, G7, C'],
+['Joyful, all ye nations, rise','C\' C\' C\' F A# A A G','Joy-|ful,|all|ye|na-|tions,|rise,|~','F, Bb, F, C'],
+['Join the triumph of the skies','C\' C\' C\' F A# A A G','join|the|tri-|umph|of|the|skies;|~','F, Bb, F, C'],
+['With th\'angelic host proclaim','D\' D\' D\' C\' A# A A#*','with|th\'an-|gel-|ic|host|pro-|claim,','Bb, F, Bb'],
+['Christ is born in Bethlehem!','G A A# C\' F F G A*','"Christ|is|~|born|in|Beth-|le-|hem!"','C, F, C, F'],
+['Hark! the herald angels sing','D\' D\' D\' C\' A# A A#*','Hark!|the|her-|ald|an-|gels|sing,','Bb, F, Bb'],
+['Glory to the newborn King!','G A A# C\' F F G F*','"Glo-|ry|~|to|the|new-|born|King!"','C, F, C7, F']])},
+{id:'away-manger',holiday:1,title:'Away in a Manger',info:'William J. Kirkpatrick\'s tune used in most American hymnals (Mueller), first verse. F major, 3 beats per measure. Start on high C. Bb is the black key.',cheer:'Sweet dreams! Song complete.',lines:mk([
+['Away in a manger, no crib for a bed','C\' C\' A# A A G F F E D C*','A-|way|in|a|man-|ger,|no|crib|for|a|bed,','F, F, Bb, C7, F'],
+['the little Lord Jesus laid down his sweet head','C C D C C G E D C F A*','the|lit-|tle|Lord|Je-|sus|laid|down|his|sweet|head.','F, C7, C7, F'],
+['The stars in the bright sky looked down where he lay','C\' C\' A# A A G F F E D C*','The|stars|in|the|bright|sky|looked|down|where|he|lay,','F, F, Bb, C7, F'],
+['the little Lord Jesus, asleep on the hay','C A# A G A G F G D E F*','the|lit-|tle|Lord|Je-|sus,|a-|sleep|on|the|hay.','Bb, F, C7, F']])},
+{id:'angels-on-high',holiday:1,title:'Angels We Have Heard on High',info:'French carol, tune Gloria, first verse and refrain. F major, 4 beats per measure. Start on A with your middle finger. Bb is the black key. The long Gloria is all one word: the ~ keys keep singing "Glo".',cheer:'Gloria! Song complete.',lines:mk([
+['Angels we have heard on high','A A A C\' G A# A*','An-|gels|we|have|heard|on|high,','F, C, F'],
+['sweetly singing o\'er the plains','A G A C\' F G F*','sweet-|ly|sing-|ing|o\'er|the|plains,','F, C, F'],
+['and the mountains in reply','A A A C\' F A# A*','and|the|moun-|tains|in|re-|ply','F, Bb, F'],
+['echoing their joyous strains','A G A C\' F G F*','ech-|o-|ing|their|joy-|ous|strains.','F, C7, F'],
+['Gloria','C\'* D\' C\' A# A A#* C\' A# A G A* A# A G F G* C C*','Glo-|~|~|~|~|~|~|~|~|~|~|~|~|~|~|~|ri-|a','F, Bb, F, C, F, C'],
+['in excelsis Deo','F G A A# A* G*','in|ex-|cel-|sis|De-|o.','F, Bb, F, C'],
+['Gloria','C\'* D\' C\' A# A A#* C\' A# A G A* A# A G F G* C C*','Glo-|~|~|~|~|~|~|~|~|~|~|~|~|~|~|~|ri-|a','F, Bb, F, C, F, C'],
+['in excelsis Deo','F G A A# A G F*','in|ex-|cel-|sis|De-|~|o!','F, Bb, C7, F']])},
+{id:'wenceslas',holiday:1,title:'Good King Wenceslas',info:'Tune from a 1582 song book, words by J. M. Neale, first verse. G major, 4 beats per measure. Right thumb on D. F# is the black key.',cheer:'Brightly done! Song complete.',lines:mk([
+['Good King Wenceslas looked out','G G G A G G D*','Good|King|Wen-|ces-|las|looked|out','G, G, D, G'],
+['on the feast of Stephen','E D E F# G* G*','on|the|feast|of|Ste-|phen,','C, D, G'],
+['When the snow lay round about','G G G A G G D*','when|the|snow|lay|round|a-|bout,','G, G, D, G'],
+['deep and crisp and even','E D E F# G* G*','deep|and|crisp|and|e-|ven.','C, D, G'],
+['Brightly shone the moon that night','D\' C\' B A B A G*','Bright-|ly|shone|the|moon|that|night,','G, D, G'],
+['though the frost was cruel','E D E F# G* G*','though|the|frost|was|cru-|el,','C, D, G'],
+['when a poor man came in sight','D D E F# G G A*','when|a|poor|man|came|in|sight,','G, D, G, D'],
+['gath\'ring winter fuel','D\' C\' B A G* C\'* G*','gath-|\'ring|win-|ter|fu-|~|el.','G, C, D, G']])},
 {id:'fur-elise',title:'Für Elise',info:'Beethoven, the famous opening section, right hand only. A minor, 3 eighth notes per measure. Start on high E with your middle finger. D# is the black key just to its left.',cheer:'Bravo, maestro! Song complete.',lines:mk([
 ['The famous opening','E\' D\'# E\' D\'# E\' B D\' C\' A*','||||||||','Am'],
 ['Climb up','C E A B*','|||','Am, E'],
@@ -290,14 +361,16 @@ function tone(k,dur=.5){
 }
 
 const doneBefore=()=>SONG.slice(0,S.line).reduce((a,l)=>a+l.notes.length,0)+S.idx;
-let demoing=false,timers=[];
+let demoing=false,timers=[],demoKeep=null;
 
 function render(){
  const L=SONG[S.line],cur=L.notes[S.idx];
  festive();
  $('songTitle').textContent=CUR.title;$('songInfo').textContent=CUR.info+' Tap the glowing key.';$('sLineTotal').textContent=SONG.length;$('cheer').textContent=CUR.cheer;
- $('catalog').innerHTML=SONGS.map(x=>{const p=ALL.per[x.id],tot=x.lines.reduce((a,l)=>a+l.notes.length,0),dn=p?x.lines.slice(0,p.line).reduce((a,l)=>a+l.notes.length,0)+p.idx:0,pct=p&&p.done.length===x.lines.length?100:Math.round(dn/tot*100);
-  return `<button data-s="${x.id}" class="song${x.id===CUR.id?' cur':''}"><b>${esc(x.title)}</b><small>${x.lines.length} lines, ${tot} notes</small><span class="sbar"><i style="width:${pct}%"></i></span></button>`}).join('');
+ const card=x=>{const p=ALL.per[x.id],tot=x.lines.reduce((a,l)=>a+l.notes.length,0),dn=p?x.lines.slice(0,p.line).reduce((a,l)=>a+l.notes.length,0)+p.idx:0,pct=p&&p.done.length===x.lines.length?100:Math.round(dn/tot*100);
+  return `<button data-s="${x.id}" class="song${x.id===CUR.id?' cur':''}"><b>${esc(x.title)}</b><small>${x.lines.length} lines, ${tot} notes</small><span class="sbar"><i style="width:${pct}%"></i></span></button>`};
+ const grp=(h,list)=>list.length?`<p class="grp">${h}</p>`+list.map(card).join(''):'';
+ $('catalog').innerHTML=grp('Everyday songs',SONGS.filter(x=>!x.holiday&&!x.custom))+grp('Christmas songs',SONGS.filter(x=>x.holiday))+grp('Your songs',SONGS.filter(x=>x.custom));
  $('lineNum').textContent=`Line ${S.line+1} of ${SONG.length}`;
  $('lineText').textContent=L.t;
  $('chips').innerHTML=L.notes.map((n,i)=>`<div class="chip${DARK.includes(n.k)?' dark':''}${i<S.idx?' done':''}${i===S.idx?' now':''}" style="--c:${COL[n.k]}"><div class="n">${n.k}${n.hold?'<em>hold</em>':''}</div><div class="w">${esc(n.w)}</div></div>`).join('');
@@ -366,19 +439,24 @@ function finish(){
 
 function goLine(i){stopDemo();S.line=i;S.idx=0;$('doneCard').classList.remove('show');render()}
 
-function stopDemo(){timers.forEach(clearTimeout);timers=[];demoing=false;$('demo').textContent='Show me this line'}
-function demo(){
- if(demoing){stopDemo();render();return}
- demoing=true;$('demo').textContent='Stop';
- const L=SONG[S.line],beat=520;let t=0;
- S.idx=0;render();
- L.notes.forEach((n,i)=>{
-  timers.push(setTimeout(()=>{S.idx=i;render();const el=keyEl(n.k);tone(n.k,(n.hold?2:1)*beat/1000);el.classList.add('down');timers.push(setTimeout(()=>el.classList.remove('down'),(n.hold?2:1)*beat-60))},t));
-  t+=(n.hold?2:1)*beat;
- });
- timers.push(setTimeout(()=>{stopDemo();S.idx=0;render()},t+200));
+function stopDemo(){timers.forEach(clearTimeout);timers=[];demoing=false;$('demo').textContent='Show me this line';$('listen').textContent='Hear the whole song'}
+function playLines(from,to,btn){
+ if(demoing){stopDemo();if(demoKeep){S.line=demoKeep.line;S.idx=demoKeep.idx}render();return}
+ const keep=demoKeep={line:S.line,idx:S.idx};
+ demoing=btn;btn.textContent='Stop';
+ const beat=520;let t=0;
+ if(from!==to)$('doneCard').classList.remove('show');
+ for(let li=from;li<=to;li++){
+  SONG[li].notes.forEach((n,i)=>{
+   timers.push(setTimeout(()=>{S.line=li;S.idx=i;render();const el=keyEl(n.k);if(!el)return;tone(n.k,(n.hold?2:1)*beat/1000);el.classList.add('down');timers.push(setTimeout(()=>el.classList.remove('down'),(n.hold?2:1)*beat-60))},t));
+   t+=(n.hold?2:1)*beat;
+  });
+  t+=beat*.6;
+ }
+ timers.push(setTimeout(()=>{stopDemo();S.line=keep.line;S.idx=from===to?0:keep.idx;render()},t+200));
 }
-
+function demo(){playLines(S.line,S.line,$('demo'))}
+function listenAll(){playLines(0,SONG.length-1,$('listen'))}
 kb.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-k]');if(el){e.preventDefault();press(el.dataset.k)}});
 const KEYMAP={a:'C',s:'D',d:'E',f:'F',g:'G',h:'A',j:'B',k:"C'",l:"D'",t:'F#',y:'G#'};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.repeat)return;const k=KEYMAP[e.key.toLowerCase()];if(k)press(k);else if(e.key==='ArrowRight'&&S.line<SONG.length-1)goLine(S.line+1);else if(e.key==='ArrowLeft'&&S.line>0)goLine(S.line-1)});
@@ -406,6 +484,7 @@ addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(byId(id)&&
 $('lines').onclick=e=>{const b=e.target.closest('button');if(b)goLine(+b.dataset.i)};
 $('restart').onclick=()=>goLine(S.line);
 $('demo').onclick=demo;
+$('listen').onclick=()=>{unlock();listenAll()};
 $('guide').onchange=render;
 $('snow').onchange=()=>{snowFor=null;festive()};
 $('again').onclick=()=>{S.hits=0;S.misses=0;S.done=[];goLine(0);scrollTo({top:0,behavior:'smooth'})};
