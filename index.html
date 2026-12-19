@@ -247,7 +247,7 @@ function silentWav(){const sr=8000,n=800,b=new Uint8Array(44+n),v=new DataView(b
  let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(s)}
 function unlock(){
  // let sound play with the iPhone silent switch on
- try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(navigator.audioSession&&!mic)navigator.audioSession.type='playback'}catch(e){}
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}
  if(unlocked)return;unlocked=true;
  try{const a=new Audio(silentWav());a.loop=true;a.setAttribute('playsinline','');const p=a.play();if(p&&p.catch)p.catch(()=>{unlocked=false})}catch(e){unlocked=false}
@@ -369,7 +369,7 @@ const pc=k=>MIDI[k]%12;
 let mic=null;
 function detect(buf,sr){
  let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);
- if(rms<.01)return{rms,f:0};
+ if(rms<.003)return{rms,f:0};
  const n=buf.length,minL=Math.floor(sr/1100),maxL=Math.floor(sr/70);
  let best=0,bestL=0;const c=new Float32Array(maxL+2);
  for(let l=minL;l<=maxL+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=buf[i]*buf[i+l];c[l]=s}
@@ -384,8 +384,11 @@ function detect(buf,sr){
 async function startMic(){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('none');
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  // iPhone: a 'playback' audio session blocks the mic, so switch to play-and-record first
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+  try{if(ac)await ac.close()}catch(e){}
+  ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
   const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=2048;src.connect(an);
   const buf=new Float32Array(an.fftSize);
   mic={stream,an,buf,hist:[],armed:true,run:0,last:-1,raf:0};
@@ -395,10 +398,10 @@ async function startMic(){
    if(!mic)return;
    an.getFloatTimeDomainData(buf);
    const {rms,f}=detect(buf,ac.sampleRate);
-   $('lvl').style.width=Math.min(100,rms*600)+'%';
+   $('lvl').style.width=Math.min(100,Math.sqrt(rms)*400)+'%';
    const h=mic.hist;h.push(rms);if(h.length>10)h.shift();
    const floor=Math.min(...h.slice(0,-2));
-   if(rms>.02&&rms>floor*1.8)mic.armed=true; // new key strike
+   if(rms>.006&&rms>floor*1.6)mic.armed=true; // new key strike
    let p=-1;
    if(f){const m=Math.round(12*Math.log2(f/440)+69);p=((m%12)+12)%12;$('heardNote').textContent=NAMES[p]}
    else $('heardNote').textContent='…';
@@ -412,7 +415,8 @@ async function startMic(){
   };
   loop();
  }catch(e){
-  $('prompt').innerHTML='<b>The microphone is not allowed in this view.</b> Use the mic version of this page, or tap the keys.';
+  const why=e&&e.name==='NotAllowedError'?'Safari was not given microphone access. Tap aA in the address bar, then Website Settings, set Microphone to Allow, and reload.':'The microphone is not available in this view ('+esc((e&&(e.name||e.message))||'unknown')+'). Open the app in Safari, or tap the keys.';
+  $('prompt').innerHTML='<b>Mic problem.</b> '+why;
  }
 }
 function stopMic(){if(!mic)return;cancelAnimationFrame(mic.raf);mic.stream.getTracks().forEach(t=>t.stop());mic=null;$('mic').classList.remove('on');$('mic').textContent='Listen with mic';$('heard').hidden=true}
