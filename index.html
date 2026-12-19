@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piano song practice</title>
-<meta name="claude:search" content="An interactive piano practice app with a song catalog: Take Me Out to the Ball Game, Ode to Joy, Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, In the Bleak Midwinter, Silent Night and Für Elise. Tap the glowing key on a colourful on-screen keyboard, or play a real piano with the microphone listening, to move note by note through each lyric line, with sound, a progress bar, accuracy score and a Show me demo. Like a light-up keyboard lesson or a note-by-note piano tutor.">
+<meta name="claude:search" content="An interactive piano practice app with a song catalog: Take Me Out to the Ball Game, Ode to Joy, Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, In the Bleak Midwinter, Silent Night, We Three Kings and Für Elise. Tap the glowing key on a colourful on-screen keyboard, or play a real piano with the microphone listening, to move note by note through each lyric line, with sound, a progress bar, accuracy score and a Show me demo. Like a light-up keyboard lesson or a note-by-note piano tutor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -201,6 +201,15 @@ const SONGS=[
 ['Holy infant so tender and mild','A* A C\' B A G A G E*','Ho-|ly|in-|fant|so|ten-|der|and|mild,','F, F, C, C'],
 ['Sleep in heavenly peace','D\'* D\' F\' D\' B C\'* E\'*','Sleep|in|heav-|en-|ly|peace,|~','G7, G7, C, C'],
 ['Sleep in heavenly peace','C\' G E G F D C*','Sleep|in|heav-|en-|ly|peace.|~','C, G7, C']])},
+{id:'three-kings',holiday:1,title:'We Three Kings',info:'John Henry Hopkins Jr., first verse and refrain. Three quick beats per measure. The verse sounds minor and the refrain is in G major. Starts on B. F# is the only black key. A ~ means keep singing the same word.',cheer:'Follow that star! Song complete.',lines:mk([
+['We three kings of Orient are','B A G E F# G F# E*','We|three|kings|of|O-|ri-|ent|are;','Em, Em, B7, Em'],
+['Bearing gifts we traverse afar','B A G E F# G F# E*','Bear-|ing|gifts|we|tra-|verse|a-|far,','Em, Em, B7, Em'],
+['Field and fountain, moor and mountain','G G A A B B D\' C\' B','Field|and|foun-|tain,|moor|and|moun-|~|tain,','G, D, G, G'],
+['following yonder star','A B A G F# E*','fol-|low-|ing|yon-|der|star.','Am, B7, Em'],
+['O star of wonder, star of night','F#* A* G G G D G E G*','O|~|star|of|won-|der,|star|of|night,','D, D, G, G, C, G'],
+['star with royal beauty bright','G G G D G E G*','star|with|roy-|al|beau-|ty|bright,','G, G, C, G'],
+['westward leading, still proceeding','G G A B C\' B A B','west-|ward|lead-|ing,|still|pro-|ceed-|ing,','G, C, D'],
+['guide us to thy perfect light','G G G D G E G*','guide|us|to|thy|per-|fect|light.','G, G, C, G']])},
 {id:'fur-elise',title:'Für Elise',info:'Beethoven, the famous opening section, right hand only. A minor, 3 eighth notes per measure. Start on high E with your middle finger. D# is the black key just to its left.',cheer:'Bravo, maestro! Song complete.',lines:mk([
 ['The famous opening','E\' D\'# E\' D\'# E\' B D\' C\' A*','||||||||','Am'],
 ['Climb up','C E A B*','|||','Am, E'],
@@ -331,7 +340,7 @@ function press(k,fromMic){
  render();
 }
 
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 let snowFor=null;
 function festive(){
  const on=!!CUR.holiday;document.body.classList.toggle('holiday',on);
