@@ -94,6 +94,13 @@ form p{margin:0;font-size:14px;color:var(--soft)}
 .done-card{background:var(--field);color:#fff;border-radius:16px;padding:18px;margin:6px 0 16px;display:none}
 .done-card h2{margin:0 0 4px;font-size:26px}
 .done-card.show{display:block}
+.donebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.done-card button{background:#fff;color:#1d1d1f;box-shadow:none}
+.done-card #replay{background:var(--accent);color:#fff}
+.fb{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin-top:10px}
+.fb h4{margin:0 0 4px;font-size:17px}
+.fb ul{margin:0;padding-left:20px}.fb li{margin:3px 0}
+.stars{font-size:26px;letter-spacing:4px;color:#ffd23f}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -108,7 +115,7 @@ form p{margin:0;font-size:14px;color:var(--soft)}
 <main class="wrap">
 <h3 style="margin-top:0">Songs</h3>
 <div class="catalog" id="catalog"></div>
-<div class="done-card" id="doneCard"><h2 id="cheer">Home run! Song complete.</h2><p id="doneText"></p><button id="again">Play the whole song again</button></div>
+<div class="done-card" id="doneCard"><h2 id="cheer">Home run! Song complete.</h2><p id="doneText"></p><div class="fb" id="feedback"></div><div class="donebtns"><button id="replay">Hear how I played</button><button id="again">Play the whole song again</button></div></div>
 <div class="lineNav">
 <button class="nav" id="prev" aria-label="Previous line">‹</button>
 <h2 id="lineTitle"><small id="lineNum"></small><span id="lineText"></span></h2>
@@ -397,6 +404,8 @@ function press(k,fromMic){
  if(!fromMic)tone(k,.45);flash(el,'down',180);
  if(demoing)return;
  const L=SONG[S.line],cur=L.notes[S.idx];if(!cur)return;
+ if(S.line===0&&S.idx===0&&k===cur.k||!Array.isArray(S.rec))S.rec=[];
+ if(S.rec.length<1500)S.rec.push({t:Math.round(performance.now()),k,ok:k===cur.k,l:S.line,i:S.idx});
  if(k===cur.k){
   S.hits++;S.idx++;
   if(S.idx>=L.notes.length){
@@ -428,18 +437,68 @@ function burst(n,x,y){
   fx.appendChild(e);setTimeout(()=>e.remove(),1700)}
 }
 function jingle(){['C','E','G',"C'"].forEach((k,i)=>setTimeout(()=>tone(k,.3),i*110))}
+// Feedback from the recorded run: wrong notes, steadiness, held notes and hesitations.
+function analyze(rec){
+ const ok=rec.filter(r=>r.ok),wrong=rec.filter(r=>!r.ok);
+ if(!ok.length)return{n:0,summary:'Nice work finishing the song!',html:''};
+ const acc=Math.round(ok.length/rec.length*100);
+ // intervals between consecutive correct notes in the same line
+ const iv=[];
+ for(let j=1;j<ok.length;j++){const a=ok[j-1],b=ok[j];if(a.l!==b.l||b.i!==a.i+1)continue;const n=SONG[a.l].notes[a.i];iv.push({ms:b.t-a.t,beats:n.hold?2:1,hold:n.hold,l:a.l,i:a.i})}
+ const per=iv.map(x=>x.ms/x.beats).sort((a,b)=>a-b),beat=per.length?per[Math.floor(per.length/2)]:0;
+ let steady=0,rush=0,slow=[];
+ iv.forEach(x=>{const r=x.ms/(x.beats*beat);if(r>=.6&&r<=1.6)steady++;else if(r<.6)rush++;else if(r>2.2)slow.push(x)});
+ const stPct=iv.length?Math.round(steady/iv.length*100):100;
+ const holds=iv.filter(x=>x.hold).map(x=>x.ms/beat),holdAvg=holds.length?holds.reduce((a,b)=>a+b,0)/holds.length:0;
+ const bpm=beat?Math.round(60000/beat):0;
+ const stars=acc>=95&&stPct>=80?3:acc>=80&&stPct>=60?2:1;
+ const word=n=>{const w=n.w&&n.w!=='~'?n.w.replace(/[-,.;:!?"]/g,''):'';return w?`“${w}”`:'that spot'};
+ // most common mistakes
+ const miss={};wrong.forEach(r=>{const key=r.l+':'+r.i;(miss[key]=miss[key]||{l:r.l,i:r.i,keys:[]}).keys.push(r.k)});
+ const top=Object.values(miss).sort((a,b)=>b.keys.length-a.keys.length).slice(0,3);
+ const tips=[];
+ if(!wrong.length)tips.push('No wrong notes at all. Excellent!');
+ top.forEach(m=>{const n=SONG[m.l].notes[m.i],ks=[...new Set(m.keys)];tips.push(`Line ${m.l+1}, ${word(n)}: you played ${ks.join(' or ')} instead of <b>${n.k}</b>${m.keys.length>1?` (${m.keys.length} times)`:''}.`)});
+ if(iv.length>=4){
+  if(stPct>=80)tips.push(`Your rhythm was steady, about ${bpm} beats a minute.`);
+  else tips.push(`Your rhythm was steady on ${stPct}% of the notes. Try a slower, even pace you can keep the whole way.`);
+  if(rush>iv.length*.15)tips.push('Some notes came too quickly after the one before. Count the beats in your head.');
+  if(holds.length){if(holdAvg<1.4)tips.push('Hold the notes marked “hold” a little longer, about two beats.');else tips.push('Nice job holding the long notes.')}
+  const worst=slow.sort((a,b)=>b.ms-a.ms).slice(0,2);
+  worst.forEach(x=>{const n=SONG[x.l].notes[x.i+1];tips.push(`You paused before ${word(n)} in line ${x.l+1}. Practice that spot with <b>Show me this line</b>.`)});
+ }
+ const skipped=SONG.length-new Set(ok.map(r=>r.l)).size;
+ if(skipped>0)tips.push(`You skipped ${skipped} line${skipped>1?'s':''}. Play from the start to get feedback on the whole song.`);
+ return{n:rec.length,summary:`You played ${ok.length} notes with ${acc}% accuracy${wrong.length?` and ${wrong.length} wrong note${wrong.length>1?'s':''}`:''}.`,
+  html:`<div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><h4>How you did</h4><ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`};
+}
+// Replays exactly what was played, wrong notes included, with long pauses shortened.
+function replay(){
+ const rec=S.rec||[];if(!rec.length)return;
+ if(demoing){stopDemo();render();return}
+ demoing=$('replay');$('replay').textContent='Stop';
+ let t=0,prev=rec[0].t;
+ rec.forEach((r,j)=>{
+  t+=Math.min(j?r.t-prev:0,1500);prev=r.t;
+  timers.push(setTimeout(()=>{const el=keyEl(r.k);if(!el)return;tone(r.k,.45);el.classList.add('down');if(!r.ok)el.classList.add('wrong');timers.push(setTimeout(()=>el.classList.remove('down','wrong'),300))},t));
+ });
+ timers.push(setTimeout(()=>{stopDemo();render()},t+700));
+}
 function finish(){
  const tries=S.hits+S.misses;
  burst(40,innerWidth/2,innerHeight/3);setTimeout(()=>burst(30,innerWidth/4,innerHeight/2),300);setTimeout(()=>burst(30,innerWidth*3/4,innerHeight/2),600);
  if($('sound').checked)jingle();
- $('doneText').textContent=`You played all ${TOTAL} notes with ${tries?Math.round(S.hits/tries*100):100}% accuracy. Try the left hand chords next, or play it again for a better score.`;
+ const fb=analyze(S.rec||[]);
+ $('doneText').textContent=fb.summary;
+ $('feedback').innerHTML=fb.html;
+ $('replay').hidden=!fb.n;
  $('doneCard').classList.add('show');
  $('doneCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 function goLine(i){stopDemo();S.line=i;S.idx=0;$('doneCard').classList.remove('show');render()}
 
-function stopDemo(){timers.forEach(clearTimeout);timers=[];demoing=false;$('demo').textContent='Show me this line';$('listen').textContent='Hear the whole song'}
+function stopDemo(){timers.forEach(clearTimeout);timers=[];demoing=false;$('replay').textContent='Hear how I played';$('demo').textContent='Show me this line';$('listen').textContent='Hear the whole song'}
 function playLines(from,to,btn){
  if(demoing){stopDemo();if(demoKeep){S.line=demoKeep.line;S.idx=demoKeep.idx}render();return}
  const keep=demoKeep={line:S.line,idx:S.idx};
@@ -487,7 +546,8 @@ $('demo').onclick=demo;
 $('listen').onclick=()=>{unlock();listenAll()};
 $('guide').onchange=render;
 $('snow').onchange=()=>{snowFor=null;festive()};
-$('again').onclick=()=>{S.hits=0;S.misses=0;S.done=[];goLine(0);scrollTo({top:0,behavior:'smooth'})};
+$('replay').onclick=()=>{unlock();replay()};
+$('again').onclick=()=>{S.hits=0;S.misses=0;S.done=[];S.rec=[];goLine(0);scrollTo({top:0,behavior:'smooth'})};
 $('reset').onclick=()=>{S.hits=0;S.misses=0;S.done=[];goLine(0)};
 // microphone pitch detection
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
